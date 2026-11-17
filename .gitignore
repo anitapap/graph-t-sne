@@ -5,3 +5,5 @@ test_prob
 mini_tsne
 mini_sparse
 test_prob
+quad_test
+time_naive
