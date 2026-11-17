@@ -2,3 +2,6 @@ starter/readdata
 *.o
 test_prob
 test_prob
+mini_tsne
+mini_sparse
+test_prob
