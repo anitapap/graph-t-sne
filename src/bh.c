@@ -1,7 +1,7 @@
 #include "bh.h"
 #include <math.h>
 #include <stdlib.h>
-
+#include <pthread.h>
 #define MAX_DEPTH 50   // όριο βάθους: για σημεία στην ίδια θέση
 
 typedef struct Node {
@@ -115,4 +115,85 @@ double barnes_hut_repulsion(int64_t n, const double *Y, double theta, double *Fr
 
   free_tree(root);
   return Z;
+}
+typedef struct {
+  const Node *root;
+  const double *Y;
+  double theta;
+  double *Frep;
+  int64_t from, to;   // το διάστημα κόμβων αυτού του νήματος: [from, to)
+  double Zpart;       // το μερικό Z του νήματος
+} task_t;
+
+static void *bh_worker(void *arg) {
+  task_t *t = arg;
+  t->Zpart = 0;
+  for (int64_t i = t->from; i < t->to; i++) {
+    double zi = 0, fx = 0, fy = 0;
+    bh_force(t->root, t->Y[2*i], t->Y[2*i + 1], t->theta, &fx, &fy, &zi);
+    t->Frep[2*i]     = fx;
+    t->Frep[2*i + 1] = fy;
+    t->Zpart += zi;
+  }
+  return NULL;
+}
+
+double barnes_hut_repulsion_pthreads(int64_t n, const double *Y, double theta,
+                                     double *Frep, int nthreads) {
+  // Βρίσκουμε το ορθογώνιο (όπως στη σειριακή έκδοση)
+  double minx = Y[0], maxx = Y[0], miny = Y[1], maxy = Y[1];
+  for (int64_t i = 1; i < n; i++) {
+    if (Y[2*i]     < minx) minx = Y[2*i];
+    if (Y[2*i]     > maxx) maxx = Y[2*i];
+    if (Y[2*i + 1] < miny) miny = Y[2*i + 1];
+    if (Y[2*i + 1] > maxy) maxy = Y[2*i + 1];
+  }
+  double span = fmax(maxx - minx, maxy - miny) * 1.0001 + 1e-12;
+
+  // Χτίζουμε το δέντρο: σειριακά, μία φορά
+  Node *root = make_node(minx, miny, span);
+  for (int64_t i = 0; i < n; i++)
+    insert(root, Y[2*i], Y[2*i + 1], 0);
+
+  // Μοιράζουμε τους κόμβους στα νήματα
+  pthread_t *th = malloc(nthreads * sizeof *th);
+  task_t    *tk = malloc(nthreads * sizeof *tk);
+  int64_t chunk = (n + nthreads - 1) / nthreads;
+
+  for (int t = 0; t < nthreads; t++) {
+    int64_t from = t * chunk < n ? t * chunk : n;
+    int64_t to   = (t + 1) * chunk < n ? (t + 1) * chunk : n;
+    tk[t] = (task_t){ root, Y, theta, Frep, from, to, 0.0 };
+    pthread_create(&th[t], NULL, bh_worker, &tk[t]);
+  }
+
+  // Περιμένουμε τα νήματα και αθροίζουμε τα μερικά Z
+  double Z = 0;
+  for (int t = 0; t < nthreads; t++) {
+    pthread_join(th[t], NULL);
+    Z += tk[t].Zpart;
+  }
+
+  for (int64_t k = 0; k < 2 * n; k++)
+    Frep[k] /= Z;
+
+  free(th);
+  free(tk);
+  free_tree(root);
+  return Z;
+}
+void bh_build_only(int64_t n, const double *Y) {
+  double minx = Y[0], maxx = Y[0], miny = Y[1], maxy = Y[1];
+  for (int64_t i = 1; i < n; i++) {
+    if (Y[2*i]     < minx) minx = Y[2*i];
+    if (Y[2*i]     > maxx) maxx = Y[2*i];
+    if (Y[2*i + 1] < miny) miny = Y[2*i + 1];
+    if (Y[2*i + 1] > maxy) maxy = Y[2*i + 1];
+  }
+  double span = fmax(maxx - minx, maxy - miny) * 1.0001 + 1e-12;
+
+  Node *root = make_node(minx, miny, span);
+  for (int64_t i = 0; i < n; i++)
+    insert(root, Y[2*i], Y[2*i + 1], 0);
+  free_tree(root);
 }
