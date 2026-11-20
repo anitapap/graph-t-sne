@@ -7,3 +7,5 @@ mini_sparse
 test_prob
 quad_test
 time_naive
+time_omp
+time_cilk
