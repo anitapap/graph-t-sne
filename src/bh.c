@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include <omp.h>
 #define MAX_DEPTH 50   // όριο βάθους: για σημεία στην ίδια θέση
 
 typedef struct Node {
@@ -196,4 +197,35 @@ void bh_build_only(int64_t n, const double *Y) {
   for (int64_t i = 0; i < n; i++)
     insert(root, Y[2*i], Y[2*i + 1], 0);
   free_tree(root);
+}
+// Παράλληλη έκδοση με OpenMP: το δέντρο χτίζεται σειριακά, οι δυνάμεις μοιράζονται
+double barnes_hut_repulsion_omp(int64_t n, const double *Y, double theta, double *Frep) {
+  double minx = Y[0], maxx = Y[0], miny = Y[1], maxy = Y[1];
+  for (int64_t i = 1; i < n; i++) {
+    if (Y[2*i]     < minx) minx = Y[2*i];
+    if (Y[2*i]     > maxx) maxx = Y[2*i];
+    if (Y[2*i + 1] < miny) miny = Y[2*i + 1];
+    if (Y[2*i + 1] > maxy) maxy = Y[2*i + 1];
+  }
+  double span = fmax(maxx - minx, maxy - miny) * 1.0001 + 1e-12;
+
+  Node *root = make_node(minx, miny, span);
+  for (int64_t i = 0; i < n; i++)
+    insert(root, Y[2*i], Y[2*i + 1], 0);
+
+  double Z = 0;
+  #pragma omp parallel for reduction(+:Z) schedule(static)
+  for (int64_t i = 0; i < n; i++) {
+    double zi = 0, fx = 0, fy = 0;
+    bh_force(root, Y[2*i], Y[2*i + 1], theta, &fx, &fy, &zi);
+    Frep[2*i]     = fx;
+    Frep[2*i + 1] = fy;
+    Z += zi;
+  }
+
+  for (int64_t k = 0; k < 2 * n; k++)
+    Frep[k] /= Z;
+
+  free_tree(root);
+  return Z;
 }
