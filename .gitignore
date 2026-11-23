@@ -9,3 +9,4 @@ quad_test
 time_naive
 time_omp
 time_cilk
+serial/run_serial
