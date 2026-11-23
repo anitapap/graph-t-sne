@@ -10,3 +10,6 @@ time_naive
 time_omp
 time_cilk
 serial/run_serial
+report/*.aux
+report/*.log
+report/*.out
