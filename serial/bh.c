@@ -1,108 +1,143 @@
 #include "bh.h"
 #include <math.h>
 #include <stdlib.h>
-
+ 
 #define MAX_DEPTH 50   // όριο βάθους: για σημεία στην ίδια θέση
-
-struct Node {
+ 
+typedef struct Node {
   double x0, y0, size;     // κάτω αριστερή γωνία και πλευρά του κελιού
   int64_t count;           // πόσα σημεία έχει μέσα
   double sx, sy;           // αθροίσματα x, y (κέντρο μάζας = sx/count, sy/count)
-  int is_leaf;             // 1 αν δεν έχει παιδιά
-  double px, py;           // το σημείο του φύλλου
-  struct Node *child[4];
+  int64_t lo, hi;          // τα σημεία του κελιού: t->pts[lo..hi)
+  int is_leaf;
+  struct Node *child[4];   // NULL αν το τεταρτημόριο είναι άδειο
+} Node;
+ 
+struct Tree {
+  int64_t n;
+  double *pts;             // τα σημεία, ξαναδιατεταγμένα (x, y, x, y, ...)
+  int64_t *ord;            // ord[p] = αρχικός δείκτης του σημείου στη θέση p
+  Node *root;
 };
-
-static Node *make_node(double x0, double y0, double size) {
-  Node *n = calloc(1, sizeof *n);
-  n->x0 = x0;
-  n->y0 = y0;
-  n->size = size;
-  return n;
+ 
+static void swap_points(Tree *t, int64_t i, int64_t j) {
+  double tx = t->pts[2*i], ty = t->pts[2*i + 1];
+  int64_t to = t->ord[i];
+  t->pts[2*i] = t->pts[2*j];  t->pts[2*i + 1] = t->pts[2*j + 1];  t->ord[i] = t->ord[j];
+  t->pts[2*j] = tx;           t->pts[2*j + 1] = ty;               t->ord[j] = to;
 }
-
-static void insert(Node *node, double x, double y, int depth);
-
-// Στέλνει ένα σημείο στο κατάλληλο παιδί
-static void push_down(Node *node, double x, double y, int depth) {
-  double half = node->size / 2;
-  int qx = x >= node->x0 + half;
-  int qy = y >= node->y0 + half;
-  int idx = qx + 2 * qy;
-
-  if (!node->child[idx])
-    node->child[idx] = make_node(node->x0 + qx * half, node->y0 + qy * half, half);
-
-  insert(node->child[idx], x, y, depth + 1);
+ 
+// Στο διάστημα [lo, hi) βάζει πρώτα τα σημεία με συντεταγμένη (axis: 0=x, 1=y) < mid.
+// Επιστρέφει τη θέση όπου αρχίζουν τα υπόλοιπα.
+static int64_t split(Tree *t, int64_t lo, int64_t hi, int axis, double mid) {
+  int64_t i = lo, j = hi - 1;
+  while (i <= j) {
+    if (t->pts[2*i + axis] < mid) i++;
+    else swap_points(t, i, j--);
+  }
+  return i;
 }
-
-static void insert(Node *node, double x, double y, int depth) {
-  node->count++;
-  node->sx += x;
-  node->sy += y;
-
-  if (node->count == 1) {            // άδειο κελί: γίνεται φύλλο
+ 
+// Χτίζει το κελί για τα σημεία [lo, hi). Τα κέντρα μάζας (αθροίσματα) υπολογίζονται εδώ.
+static Node *build(Tree *t, int64_t lo, int64_t hi, double x0, double y0, double size,
+                   int depth, int m) {
+  Node *node = calloc(1, sizeof *node);
+  node->x0 = x0;  node->y0 = y0;  node->size = size;
+  node->lo = lo;  node->hi = hi;  node->count = hi - lo;
+ 
+  if (node->count <= m || depth >= MAX_DEPTH) {   // φύλλο
     node->is_leaf = 1;
-    node->px = x;
-    node->py = y;
-    return;
+    for (int64_t p = lo; p < hi; p++) {
+      node->sx += t->pts[2*p];
+      node->sy += t->pts[2*p + 1];
+    }
+    return node;
   }
-
-  if (node->is_leaf) {               // φύλλο με ένα σημείο: το χωρίζουμε
-    if (depth >= MAX_DEPTH) return;  // δεν χωρίζεται άλλο: τα σημεία μένουν μαζί
-    node->is_leaf = 0;
-    push_down(node, node->px, node->py, depth);
+ 
+  // Χωρίζουμε τα σημεία στα 4 τεταρτημόρια. Αρίθμηση: idx = qx + 2*qy.
+  double half = size / 2;
+  int64_t a = split(t, lo, hi, 1, y0 + half);     // [lo,a): κάτω μισό, [a,hi): πάνω μισό
+  int64_t b = split(t, lo, a, 0, x0 + half);      // κάτω: αριστερά [lo,b), δεξιά [b,a)
+  int64_t c = split(t, a, hi, 0, x0 + half);      // πάνω: αριστερά [a,c), δεξιά [c,hi)
+  int64_t from[4] = { lo, b, a, c };
+  int64_t to[4]   = { b,  a, c, hi };
+ 
+  for (int q = 0; q < 4; q++) {
+    if (to[q] == from[q]) continue;
+    node->child[q] = build(t, from[q], to[q],
+                           x0 + (q & 1) * half, y0 + (q >> 1) * half,
+                           half, depth + 1, m);
+    node->sx += node->child[q]->sx;
+    node->sy += node->child[q]->sy;
   }
-
-  push_down(node, x, y, depth);
+  return node;
 }
-
-// Προσθέτει στο (fx, fy) την άπωση και στο Zsum τη συνεισφορά στο Z, για το σημείο (x, y).
-static void walk(const Node *node, double x, double y, double theta,
-                 double *fx, double *fy, double *Zsum) {
-  if (!node || node->count == 0) return;
-
+ 
+// Προσθέτει στο (fx, fy) την (μη κανονικοποιημένη) άπωση και στο Zsum τη συνεισφορά στο Z
+// για το σημείο i, που βρίσκεται στο (x, y).
+static void walk(const Tree *t, const Node *node, int64_t i, double x, double y,
+                 double theta, double *fx, double *fy, double *Zsum) {
   double dx = x - node->sx / node->count;
   double dy = y - node->sy / node->count;
   double d2 = dx*dx + dy*dy;
-
-  if (d2 == 0) return;   // το ίδιο το σημείο
-
-  // Κριτήριο της εκφώνησης: διαγώνιος κελιού / απόσταση < θ
+ 
+  // Κριτήριο της εκφώνησης: διαγώνιος / απόσταση < θ, γραμμένο χωρίς διαίρεση.
+  // (Για θ < 1 ένα κελί που περιέχει το i δεν γίνεται ποτέ αποδεκτό.)
   double diagonal = node->size * sqrt(2.0);
-  if (node->is_leaf || diagonal / sqrt(d2) < theta) {
+  if (diagonal < theta * sqrt(d2)) {
     double w = 1.0 / (1.0 + d2);
     *Zsum += node->count * w;
     *fx   += node->count * w * w * dx;
     *fy   += node->count * w * w * dy;
     return;
   }
-
+ 
+  if (node->is_leaf) {                    // τα σημεία ένα-ένα, εκτός από το i
+    for (int64_t p = node->lo; p < node->hi; p++) {
+      if (t->ord[p] == i) continue;
+      double ex = x - t->pts[2*p];
+      double ey = y - t->pts[2*p + 1];
+      double w  = 1.0 / (1.0 + ex*ex + ey*ey);
+      *Zsum += w;
+      *fx   += w * w * ex;
+      *fy   += w * w * ey;
+    }
+    return;
+  }
+ 
   for (int c = 0; c < 4; c++)
-    walk(node->child[c], x, y, theta, fx, fy, Zsum);
+    if (node->child[c]) walk(t, node->child[c], i, x, y, theta, fx, fy, Zsum);
 }
-
-Node *bh_build(int64_t n, const double *Y) {
+ 
+Tree *bh_build(int64_t n, const double *Y, int leaf_capacity) {
+  if (leaf_capacity < 1) leaf_capacity = 1;
+ 
+  Tree *t = malloc(sizeof *t);
+  t->n   = n;
+  t->pts = malloc(2 * n * sizeof *t->pts);
+  t->ord = malloc(n * sizeof *t->ord);
+ 
   double minx = Y[0], maxx = Y[0], miny = Y[1], maxy = Y[1];
-  for (int64_t i = 1; i < n; i++) {
-    if (Y[2*i]     < minx) minx = Y[2*i];
-    if (Y[2*i]     > maxx) maxx = Y[2*i];
-    if (Y[2*i + 1] < miny) miny = Y[2*i + 1];
-    if (Y[2*i + 1] > maxy) maxy = Y[2*i + 1];
+  for (int64_t i = 0; i < n; i++) {
+    double x = Y[2*i], y = Y[2*i + 1];
+    t->pts[2*i] = x;  t->pts[2*i + 1] = y;  t->ord[i] = i;
+    if (x < minx) minx = x;
+    if (x > maxx) maxx = x;
+    if (y < miny) miny = y;
+    if (y > maxy) maxy = y;
   }
   double span = fmax(maxx - minx, maxy - miny) * 1.0001 + 1e-12;
-
-  Node *root = make_node(minx, miny, span);
-  for (int64_t i = 0; i < n; i++)
-    insert(root, Y[2*i], Y[2*i + 1], 0);
-  return root;
+ 
+  t->root = build(t, 0, n, minx, miny, span, 0, leaf_capacity);
+  return t;
 }
-
-double bh_repulsion(const Node *root, int64_t n, const double *Y, double theta, double *Frep) {
+ 
+double bh_repulsion(const Tree *t, const double *Y, double theta, double *Frep) {
+  int64_t n = t->n;
   double Z = 0;
   for (int64_t i = 0; i < n; i++) {
     double zi = 0, fx = 0, fy = 0;
-    walk(root, Y[2*i], Y[2*i + 1], theta, &fx, &fy, &zi);
+    walk(t, t->root, i, Y[2*i], Y[2*i + 1], theta, &fx, &fy, &zi);
     Frep[2*i]     = fx;
     Frep[2*i + 1] = fy;
     Z += zi;
@@ -110,9 +145,17 @@ double bh_repulsion(const Node *root, int64_t n, const double *Y, double theta, 
   for (int64_t k = 0; k < 2 * n; k++) Frep[k] /= Z;
   return Z;
 }
-
-void bh_free(Node *node) {
+ 
+static void free_node(Node *node) {
   if (!node) return;
-  for (int c = 0; c < 4; c++) bh_free(node->child[c]);
+  for (int c = 0; c < 4; c++) free_node(node->child[c]);
   free(node);
 }
+ 
+void bh_free(Tree *t) {
+  free_node(t->root);
+  free(t->pts);
+  free(t->ord);
+  free(t);
+}
+ 
