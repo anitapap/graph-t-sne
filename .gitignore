@@ -13,3 +13,7 @@ serial/run_serial
 report/*.aux
 report/*.log
 report/*.out
+omp/run_omp
+pthreads/run_pthreads
+cilk/run_cilk
+serial/run_serial

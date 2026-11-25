@@ -1,0 +1,18 @@
+== k49_norm_10NN: serial vs OpenMP (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 7.49e-15
+grad   max|diff|/max|x| = 6.77e-15
+Z      rel diff = 7.48e-15
+== com-Amazon: serial vs OpenMP (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 1.36e-14
+grad   max|diff|/max|x| = 4.95e-15
+Z      rel diff = 1.34e-14
+== coPapersDBLP: serial vs OpenMP (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 6.23e-14
+grad   max|diff|/max|x| = 2.48e-14
+Z      rel diff = 6.23e-14
