@@ -1,0 +1,18 @@
+== k49_norm_10NN: serial vs Pthreads (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 3.93e-15
+grad   max|diff|/max|x| = 3.55e-15
+Z      rel diff = 3.84e-15
+== com-Amazon: serial vs Pthreads (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 9.09e-15
+grad   max|diff|/max|x| = 3.37e-15
+Z      rel diff = 9.08e-15
+== coPapersDBLP: serial vs Pthreads (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 7.30e-14
+grad   max|diff|/max|x| = 2.90e-14
+Z      rel diff = 7.29e-14

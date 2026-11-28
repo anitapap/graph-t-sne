@@ -1,0 +1,18 @@
+== k49_norm_10NN: serial vs OpenCilk (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 4.05e-15
+grad   max|diff|/max|x| = 3.77e-15
+Z      rel diff = 4.04e-15
+== com-Amazon: serial vs OpenCilk (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 8.80e-15
+grad   max|diff|/max|x| = 3.21e-15
+Z      rel diff = 8.70e-15
+== coPapersDBLP: serial vs OpenCilk (p=4) ==
+beta   max|diff|/max|x| = 0.00e+00
+Fattr  max|diff|/max|x| = 0.00e+00
+Frep   max|diff|/max|x| = 7.47e-14
+grad   max|diff|/max|x| = 2.97e-14
+Z      rel diff = 7.45e-14
