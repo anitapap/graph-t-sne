@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
 
   int64_t n = W.n;
   double theta = (argc >= 3) ? atof(argv[2]) : S.theta;
-  int m        = (argc >= 4) ? atoi(argv[3]) : 8;
+  int m        = (argc >= 4) ? atoi(argv[3]) : 16;
 
   double *beta  = malloc(n * sizeof *beta);
   double *P     = malloc(W.nnz * sizeof *P);

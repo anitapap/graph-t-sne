@@ -1,0 +1,7 @@
+graph,criterion,t_rep,err_Frep_rel
+k49_norm_10NN,side,0.1032,1.82e-02
+k49_norm_10NN,diagonal,0.1742,9.14e-03
+com-Amazon,side,1.3294,1.67e-02
+com-Amazon,diagonal,2.3005,8.08e-03
+coPapersDBLP,side,1.8447,1.31e-02
+coPapersDBLP,diagonal,3.2660,5.58e-03

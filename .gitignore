@@ -17,3 +17,7 @@ omp/run_omp
 pthreads/run_pthreads
 cilk/run_cilk
 serial/run_serial
+omp/direct
+report/*.toc
+gitlog.txt
+repo.tgz
