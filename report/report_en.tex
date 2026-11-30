@@ -1,13 +1,13 @@
 \documentclass[10pt, a4paper]{article}
-
+ 
 % --- Language & fonts ---
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
 \usepackage{lmodern}
 \usepackage{textalpha}
-
-
+ 
+ 
 % --- Margins & page setup ---
 \usepackage[top=2cm, bottom=2cm, left=2cm, right=2cm]{geometry}
 \usepackage{microtype}
@@ -15,7 +15,7 @@
 \setstretch{1.15}
 \setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
-
+ 
 % --- Math & tables ---
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
@@ -23,14 +23,14 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{subcaption}
-
+ 
 % --- Colors & boxes ---
 \usepackage[dvipsnames, table]{xcolor}
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage{hyperref}
-
+ 
 % --- Color palette ---
 \definecolor{PrimaryNavy}{HTML}{1B365D}
 \definecolor{AccentTeal}{HTML}{2B6CB0}
@@ -39,21 +39,21 @@
 \definecolor{TodoBg}{HTML}{FFFBEB}
 \definecolor{TodoBorder}{HTML}{F59E0B}
 \definecolor{TodoText}{HTML}{92400E}
-
+ 
 % --- Hyperlinks ---
 \hypersetup{
     colorlinks=true,
     linkcolor=PrimaryNavy,
     urlcolor=AccentTeal
 }
-
+ 
 % --- Section formatting ---
 \titleformat{\section}
   {\large\bfseries\color{PrimaryNavy}}
   {\thesection.}{0.6em}{}
   [\vspace{2pt}{\color{BorderGray}\titlerule[0.8pt]}]
 \titlespacing*{\section}{0pt}{14pt}{6pt}
-
+ 
 % --- Header & footer ---
 \pagestyle{fancy}
 \fancyhf{}
@@ -62,7 +62,7 @@
 \lhead{\small\color{gray}Graph t-SNE with Barnes--Hut}
 \rhead{\small\color{gray}Parallel \& Distributed Systems 2026}
 \cfoot{\small\color{gray}\thepage}
-
+ 
 % --- TODO boxes ---
 \newcommand{\todo}[1]{%
   \begin{tcolorbox}[
@@ -76,7 +76,7 @@
   \small\color{TodoText}\textbf{[TODO]} #1
   \end{tcolorbox}%
 }
-
+ 
 % --- KPI cards ---
 \newcommand{\kpicard}[2]{%
   \begin{tcolorbox}[
@@ -95,18 +95,18 @@
   {\footnotesize\color{black!75} #2}
   \end{tcolorbox}%
 }
-
-
+ 
+ 
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning}
 \usepackage{wrapfig}
 \tikzset{phase/.style={draw=AccentTeal, fill=SoftBg, rounded corners=3pt, line width=0.6pt,
    minimum height=0.95cm, text width=2.2cm, align=center, font=\small},
    arr/.style={-{Stealth[length=5pt]}, AccentTeal, line width=0.8pt}}
-
+ 
 \emergencystretch=1.5em
 \begin{document}
-
+ 
 \begin{tcolorbox}[colback=PrimaryNavy, colframe=PrimaryNavy, arc=5pt,
     left=14pt, right=14pt, top=12pt, bottom=12pt]
     {\LARGE\bfseries\color{white} Graph t-SNE: one gradient with Barnes--Hut}\\[4pt]
@@ -115,12 +115,12 @@
       \textbf{Anastasia-Ioanna Papalazarou} \quad $\cdot$ \quad AEM: \texttt{11323} \quad $\cdot$ \quad
       \href{https://github.com/anitapap/graph-t-sne}{\color{white}\texttt{github.com/anitapap/graph-t-sne}}}
 \end{tcolorbox}
-
+ 
 \noindent\textbf{Environment.} GitHub Codespace with an AMD EPYC 7763, two physical cores with two hardware
 threads each, and 15\,GiB of memory. The code was compiled with \texttt{gcc 13.3.0 -O3} (with \texttt{-fopenmp}
 or \texttt{-pthread}) and with OpenCilk 3.0.0 \texttt{clang -O3 -fopencilk}. Every time is the median of five
 runs, excluding file reading, with $u=10$, $\theta=0.5$ and $m=16$.
-
+ 
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[node distance=0.36cm]
@@ -135,7 +135,7 @@ runs, excluding file reading, with $u=10$, $\theta=0.5$ and $m=16$.
 \vspace{-10pt}
 \label{fig:pipeline}
 \end{figure}
-
+ 
 % =====================================================================
 \section{Data structures and algorithm}
 % =====================================================================
@@ -144,22 +144,22 @@ The middle term is nonzero only on the edges, where $p_{ij}\neq0$, and its deriv
 a sparse-times-dense product that costs $O(\mathrm{nnz})$. The term $\log Z$, in contrast, contains all
 pairs of points and gives the repulsion, which costs $O(n^2)$ if computed exactly and about $O(n\log n)$
 with Barnes--Hut. The gradient is $4(F^{\text{attr}}-F^{\text{rep}})$.
-
+ 
 The adjacency matrix $W$ is stored in CSC format. The array \texttt{colptr}, of length $n+1$, marks where
 each column starts, while \texttt{row} and \texttt{val} hold the row and weight of every nonzero, so the
 neighbors of node $j$ sit at positions \texttt{colptr[j]} to \texttt{colptr[j+1]}$-1$. Since the graph is
 undirected, every edge $\{i,j\}$ appears in both column $i$ and column $j$, hence $\mathrm{nnz}=2|E|$.
-
-For each node $i$ we look for the $\beta_i$ for which the entropy of the distribution $p_{\cdot|i}$ over its
+ 
+For each node $i$ the search is for the $\beta_i$ for which the entropy of the distribution $p_{\cdot|i}$ over its
 neighbors equals $\log\min(u,d_i)$. The minimum is there because a node cannot have more than $d_i$
 effective neighbors. Since the entropy decreases monotonically in $\beta$, the solution is found by
-bisection. We double $\beta$ until the root is bracketed (at most 64 times, to avoid an infinite loop) and
-then halve the interval until the error drops below $10^{-5}$ or 200 steps are reached. When all weights of
+bisection. $\beta$ is doubled until the root is bracketed (at most 64 times, so that an infinite loop is avoided) and
+then the interval is halved until the error drops below $10^{-5}$ or 200 steps are reached. When all weights of
 a node are equal or $u\ge d_i$, the distribution is simply uniform, $1/d_i$, which is the case for every node
 of Amazon and DBLP. The symmetrization $p_{ij}=(p_{j|i}+p_{i|j})/2n$ needs the reverse entry $p_{i|j}$ in
 column $j$, which is found by binary search (\texttt{position\_of}) in $O(\log d_j)$ time, since the rows of
 each column are sorted.
-
+ 
 \begin{wrapfigure}[12]{r}{0.25\textwidth}
 \vspace{-12pt}
 \centering
@@ -239,15 +239,15 @@ each column are sorted.
 \label{fig:qt}
 \vspace{-10pt}
 \end{wrapfigure}
-For the repulsion we build an adaptive quadtree (Fig.~\ref{fig:qt}). A cell is split into four only when it
+For the repulsion an adaptive quadtree is built (Fig.~\ref{fig:qt}). A cell is split into four only when it
 holds more than $m$ points, so the tree grows deep only in dense regions. The points are copied once into
 the array \texttt{pts}, which is reordered in place as in quicksort so that every node maps to a contiguous
 range [\texttt{lo}, \texttt{hi}), while \texttt{ord} keeps the original index of each point. Centers of mass
 are computed in a separate pass, from the leaves up to the root. In the walk, each point $i$ starts at the
 root. If the diagonal of a cell is smaller than $\theta$ times the distance from $i$ to the cell's center of
-mass, all points of the cell count as one, otherwise we descend to its children. At the leaves the points
+mass, all points of the cell count as one, otherwise the walk descends to its children. At the leaves the points
 are summed one by one, except $i$ itself, which brings the cost down to about $O(n\log n)$.
-
+ 
 % =====================================================================
 \section{Sequential implementation}
 % =====================================================================
@@ -265,7 +265,7 @@ DBLP      & 540\,486 & 1.403 & 0.067 & 0.078 & 0.0035 & 3.188 & 4.770 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
+ 
 Which phase dominates depends on the graph (Table~\ref{tab:serial}, Fig.~\ref{fig:serial}(a)). The walk costs
 about $O(n\log n)$ and depends only on the number of points, not on the edges. It therefore takes 94\% of
 the time on Amazon and 67\% on DBLP, and grows from 2.29 to 3.19\,s as $n$ grows by $1.6\times$. The $P$
@@ -273,7 +273,7 @@ phase, in contrast, follows the edges. On DBLP, with 30.5 million nonzeros (56 p
 symmetrization performs one binary search per entry and needs 1.40\,s (29\%). On k49, $P$ is even the most
 expensive phase (57\%) despite the few edges, because the weights differ and $u<d_i$, so only there a real
 bisection is needed. The remaining phases stay below 3\% everywhere.
-
+ 
 \begin{figure}[h]
 \centering
 \begin{subfigure}{0.42\textwidth}
@@ -287,12 +287,12 @@ bisection is needed. The remaining phases stay below 3\% everywhere.
 \caption{Sequential version (\texttt{results/serial.csv}, \texttt{results/leaf\_capacity.csv}).}
 \label{fig:serial}
 \end{figure}
-
+ 
 \textbf{Leaf capacity.} With a small $m$ the tree becomes deep and has many nodes. Building it gets more
 expensive (0.54 versus 0.08\,s for $m=1$ and $m=16$ on DBLP) and the walk visits more cells. With a large $m$,
 every leaf that is opened is summed point by point and the direct interactions multiply. The balance between
 the two lies at $m=16$ for all graphs (Fig.~\ref{fig:serial}(b)), which is $1.4$--$1.7\times$ faster than $m=1$.
-
+ 
 \textbf{Accuracy and $\theta$.} With $\theta=0.5$ the relative error is $0.56$--$0.91\%$ for $F^{\text{rep}}$
 and $0.36$--$0.50\%$ for $Z$, while $\beta$ and $F^{\text{attr}}$ are not approximated and match the reference.
 Each doubling of $\theta$ makes the walk about three times faster but multiplies the error of $F^{\text{rep}}$
@@ -300,7 +300,7 @@ by about five. On Amazon, for $\theta=0.25$, $0.5$ and $1$, the walk takes 6.84,
 error of 0.16, 0.81 and 4.3\% (\texttt{results/theta.csv}). Already at $\theta=0.75$ the error reaches
 $2.0$--$2.2\%$ and exceeds the $10^{-2}$ of the assignment, so $0.5$ is the largest value that meets it.
 In short, $\theta$ sets the accuracy, while $m$ only affects the speed.
-
+ 
 % =====================================================================
 \section{Parallel versions}
 % =====================================================================
@@ -310,7 +310,7 @@ edges, \texttt{Fattr[2i]}, \texttt{Frep[2i]}) and the tree is only read during t
 needed. The only shared sum is $Z$. To avoid a race condition, each thread or chunk keeps its own partial
 sum and the sums are combined at the end. Since the work per node is very uneven, with degrees from $1$ to
 $3\,299$ and more cells in dense regions, the work is distributed dynamically everywhere.
-
+ 
 \begin{table}[h]
 \centering\small
 \caption{How each phase is parallelized.}
@@ -342,12 +342,12 @@ walk + $Z$
 \bottomrule
 \end{tabular}
 \end{table}
-
+ 
 \textbf{Agreement.} With $p=4$ and on all graphs, $\beta$ and $F^{\text{attr}}$ match the sequential version
 bit for bit, while $F^{\text{rep}}$ and $Z$ differ by at most $7.5\cdot10^{-14}$ in relative terms. The
 difference comes from the different order in which $Z$ is summed, since floating-point addition is not
 associative (\texttt{results/check\_*.txt}).
-
+ 
 \begin{figure}[t]
 \centering
 \begin{subfigure}{0.58\textwidth}
@@ -361,52 +361,52 @@ associative (\texttt{results/check\_*.txt}).
 \caption{Speedup over the sequential version (\texttt{results/\{omp,pthreads,cilk\}.csv}).}
 \label{fig:scaling}
 \end{figure}
-
+ 
 % =====================================================================
 \section{Scaling}
 % =====================================================================
 With $p=2$ all three models come close to the ideal $2\times$. With $p=4$ the speedup reaches
 $2.6$--$2.8\times$ for OpenMP and OpenCilk, for example 1.86 and 1.82\,s on DBLP versus 4.77\,s sequentially,
 and $2.35$--$2.7\times$ for Pthreads (Fig.~\ref{fig:scaling}(a)).
-
-We exceed $2\times$ with only two physical cores because of hyperthreading. The walk and $P$ read memory at
-random locations, and while one thread of a core waits for data, the other keeps computing. We therefore
+ 
+Exceeding $2\times$ with only two physical cores is due to hyperthreading. The walk and $P$ read memory at
+random locations, and while one thread of a core waits for data, the other keeps computing. I therefore
 gain more than $2\times$ but less than $4\times$. With $p=8$ there is no further gain, because the threads
 outnumber the four hardware threads and simply take turns.
-
+ 
 Per phase (Fig.~\ref{fig:scaling}(b)), the walk and $P$ scale best, reaching $2.5$--$2.9\times$ with $p=4$,
 because they have a lot of independent work per node. The attraction scales worse ($1.6$--$2.3\times$),
 because it does very few operations per element it reads and is therefore limited by the shared memory
 bandwidth rather than by the cores. Building the tree also scales less, because there are few cells in the
 top levels, but it costs only 2\%.
-
+ 
 Pthreads with $p=1$ is slower than the sequential version (2.97 versus 2.43\,s on Amazon), so its lag comes
-from the single-thread code and not from the parallelism, but we have not found the cause. In contrast,
+from the single-thread code and not from the parallelism, but I have not found the cause. In contrast,
 OpenCilk with $p=1$ is $5$--$7\%$ faster than the sequential code, most likely because it is compiled with clang.
-
+ 
 % =====================================================================
 \section{Direct $O(n^2)$ versus Barnes--Hut}
 % =====================================================================
-We also implemented the exact computation of the repulsion and $Z$, which costs $O(n^2)$, in parallel with
-OpenMP (\texttt{omp/direct.c}, $p=4$), and compared it with Barnes--Hut on the first $n$ points of k49. For the
+The exact computation of the repulsion and $Z$, which costs $O(n^2)$, was also implemented in parallel with
+OpenMP (\texttt{omp/direct.c}, $p=4$) and compared with Barnes--Hut on the first $n$ points of k49. For the
 full $n=38\,547$ the direct computation needs 1.40\,s and Barnes--Hut 0.076\,s, so the latter is
 $18.6\times$ faster, with an error of $0.92\%$ in $F^{\text{rep}}$ and $0.51\%$ in $Z$. From $16\,000$ to
 $32\,000$ points the direct computation becomes $3.9\times$ slower, almost like $n^2$, while Barnes--Hut
 becomes only $2.3\times$ slower. The two methods break even at about $n\approx800$ points. Below that the
 direct computation wins, because for few points the tree costs more than the $n^2$ simple operations, which
 read memory in order (\texttt{results/direct\_vs\_bh.csv}).
-
+ 
 % =====================================================================
 \section{Prediction and measurement (coPapersDBLP)}
 % =====================================================================
-The assignment asks to predict the time of DBLP only from k49 and Amazon. Our initial prediction
-(\texttt{results/prediction.txt}) used the sequential times of DBLP itself, so we built, \emph{after the
+The assignment asks to predict the time of DBLP only from k49 and Amazon. My initial prediction
+(\texttt{results/prediction.txt}) used the sequential times of DBLP itself, so I built, \emph{after the
 fact}, a model based only on the two smaller graphs (\texttt{scripts/predict.py},
 \texttt{results/prediction\_model.txt}). Each phase is estimated as cost per unit times number of units,
 where the unit is the nonzero for $P$ and the attraction, $n\log n$ for the tree and the walk, and $n$ for the
 centers of mass. The per-unit costs come from Amazon, which like DBLP has no weights (on k49 the bisection
-raises $P$ to 408 instead of 50\,ns per element). For $p=4$ we divide by the speedup of each phase on Amazon.
-
+raises $P$ to 408 instead of 50\,ns per element). For $p=4$ I divide by the speedup of each phase on Amazon.
+ 
 \begin{table}[h]
 \centering\small
 \caption{DBLP: prediction from k49 + Amazon and measurement (s), OpenMP.}
@@ -426,7 +426,7 @@ walk               & 3.83  & 3.19  & 1.48  & 1.30  \\
 \bottomrule
 \end{tabular}
 \end{table}
-
+ 
 The model overestimated the total time by 17\% (Table~\ref{tab:pred}). For $P$ it was close ($-8\%$),
 since without weights every element costs about the same, one logarithm and one binary search. The
 attraction, however, was twice as cheap, because its cost per element falls as the degree grows and the
@@ -434,7 +434,7 @@ fixed cost of each row is spread over more elements (degree 56 on DBLP, 5.5 on A
 16 already costs 2.9 instead of 4.4\,ns). The walk was 17\% cheaper, because the cost per point also depends
 on how the points are arranged, not only on $n$ (with the constant of k49 the prediction would have been
 3.21\,s). The model thus captures the order of magnitude, but not the structure of the graph.
-
+ 
 % =====================================================================
 \section{One real bug}
 \label{sec:bug}
@@ -442,22 +442,23 @@ on how the points are arranged, not only on $n$ (with the constant of k49 the pr
 The first sequential version gave a relative repulsion error of $1.83\cdot10^{-2}$ on k49, above the
 roughly $10^{-2}$ stated in the assignment (\texttt{results/theta\_0.5.txt}), while $\beta$ and the attraction
 were exact. The bug therefore had to be in Barnes--Hut, and comparing the cell acceptance criterion with the
-assignment we saw that the code tested \texttt{size < theta*dist}, i.e.\ the \emph{side} of the cell instead
+assignment I saw that the code tested \texttt{size < theta*dist}, i.e.\ the \emph{side} of the cell instead
 of its \emph{diagonal}. The criterion was thus $\sqrt2$ times looser and accepted as distant cells that were
 large and close. After the fix to \texttt{size*sqrt(2)} the error dropped from $1.82$, $1.67$ and
 $1.31\cdot10^{-2}$ to $9.1\cdot10^{-3}$ (k49), $8.1\cdot10^{-3}$ (Amazon) and $5.6\cdot10^{-3}$ (DBLP), at the
 cost of about $1.7\times$ more time in the repulsion ($m=16$, \texttt{results/criterion.csv}).
-
+ 
 % =====================================================================
 \section{Use of AI tools}
 % =====================================================================
-I used Claude (Anthropic) to explain the algorithm and the code, to simplify the sequential code, for help
-writing the three parallel versions and \texttt{direct.c}, for the measurement and plotting scripts, the
-LaTeX template and the wording of this report. All numbers come from my own runs on the Codespace, and I
+I used Claude (Anthropic) to explain the algorithm and the code, for help writing the three parallel
+versions and \texttt{direct.c}, for the measurement and plotting scripts and for the LaTeX template (and
+its English translation). All numbers come from my own runs on the Codespace, and I
 checked the correctness of the parallel versions by comparing every output with the sequential one
 (\texttt{scripts/compare.py}). I corrected three of its mistakes. It called the $\mathrm{nnz}=618\,158$ of k49
 ``edges'', while the edges are $309\,079$. While simplifying \texttt{prob.c} it removed the limit of 64
 doublings of $\beta$, risking an infinite loop. Finally, it gave a wrong path for the OpenCilk compiler and
 code with the variable \texttt{mm} left uninitialized.
-
+ 
 \end{document}
+ 
