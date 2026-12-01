@@ -88,7 +88,18 @@ int main(int argc, char **argv) {
           t1 - t0, t2 - t1, t3 - t2, t3c - t3, t4 - t3c, t5 - t4);
   fprintf(stderr, "  err beta %.2e | err Fattr %.2e | err Frep (σχετικό) %.2e | err Z (σχετικό) %.2e\n",
           errB, errF, errR / maxFref, errZ);
- 
+   // Έλεγχοι ορθότητας απέναντι στο reference (μόνο αν υπάρχει)
+  //double errB = NAN, errF = NAN, errR = NAN, maxFref = 1, errZ = NAN;  // χωρίς αναφορά τα σφάλματα μένουν nan
+  //if (have_ref) {                                                       // υπάρχει -ref.mat: κάνε τη σύγκριση
+    //errB = 0; errF = 0; errR = 0; maxFref = 0;                          // μηδενισμός πριν τα max
+   // for (int64_t i = 0; i < n; i++) errB = fmax(errB, fabs(beta[i] - R.beta[i]));   // μέγιστο σφάλμα β
+   // for (int64_t k = 0; k < 2 * n; k++) {
+     // errF    = fmax(errF, fabs(Fattr[k] - R.Fattr[k]));               // μέγιστο σφάλμα έλξης
+    //  errR    = fmax(errR, fabs(Frep[k]  - R.Frep[k]));                // μέγιστο σφάλμα άπωσης
+   //   maxFref = fmax(maxFref, fabs(R.Frep[k]));                        // για το σχετικό σφάλμα άπωσης
+  //  }
+  //  errZ = fabs(Z - R.Z) / R.Z;                                         // σχετικό σφάλμα Z
+//  }                                                                     // τα fprintf από κάτω μένουν ίδια
   if (argc == 5) {
     save(argv[4], "beta",  beta,  n);
     save(argv[4], "Fattr", Fattr, 2 * n);
