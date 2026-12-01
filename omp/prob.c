@@ -27,7 +27,7 @@ static double entropy(const double *s, int64_t d, double beta, double *p) {
   }
   return H;
 }
- 
+  // if (d == 0) return 0.0;   /* isolated node: no neighbours, no attraction */
 static double find_beta(const double *w, int64_t d, double u, double *s, double *p) {
   double w_max = w[0];
   for (int64_t j = 1; j < d; j++) if (w[j] > w_max) w_max = w[j];
