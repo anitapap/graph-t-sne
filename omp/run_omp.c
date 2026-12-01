@@ -42,6 +42,9 @@ int main(int argc, char **argv) {
   graph_t W; state_t S; ref_t R;
   if (read_graph(argv[1], &W) || read_state(argv[1], &S) || read_ref(argv[1], &R))
     return 1;
+  //if (read_graph(argv[1], &W) || read_state(argv[1], &S))   // γράφος και Y0 είναι υποχρεωτικά
+    //return 1;                                               // χωρίς αυτά δεν τρέχει τίποτα
+  //int have_ref = (read_ref(argv[1], &R) == 0);              // 1 αν υπάρχει το -ref.mat, 0 αν όχι (π.χ. νέος γράφος)
  
   int64_t n = W.n;
   double theta = (argc >= 3) ? atof(argv[2]) : S.theta;
